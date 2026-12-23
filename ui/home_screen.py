@@ -5,6 +5,7 @@ from ui.shared import app_footer
 def show_home(page, on_stats, on_setup):
     page.clean()
     page.padding = 0
+    page.spacing = 0
     page.bgcolor = "#F8F8F4"
     page.scroll = ft.ScrollMode.AUTO
 

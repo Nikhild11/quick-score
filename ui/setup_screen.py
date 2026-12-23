@@ -3,7 +3,7 @@ from ui.shared import app_footer
 
 
 def show_non_stats_setup(page, home, message, start_scoring, initial=None):
-    page.clean(); page.padding = 0; page.bgcolor = "#F8F8F4"; page.scroll = ft.ScrollMode.AUTO
+    page.clean(); page.padding = 0; page.spacing = 0; page.bgcolor = "#F8F8F4"; page.scroll = ft.ScrollMode.AUTO
     def field(label, control):
         return ft.Column([ft.Text(label, size=11), control], spacing=5, expand=True)
     outline = ft.OutlineInputBorder(border_radius=9, side=ft.BorderSide(color="#E1E1D9"))
@@ -11,11 +11,20 @@ def show_non_stats_setup(page, home, message, start_scoring, initial=None):
     team_a = ft.TextField(value=initial.get("team_a", "Team A"), height=42, border=outline, bgcolor="#F8F8F4", text_size=12)
     team_b = ft.TextField(value=initial.get("team_b", "Team B"), height=42, border=outline, bgcolor="#F8F8F4", text_size=12)
     overs = ft.TextField(value=str(initial.get("overs", 10)), height=42, keyboard_type=ft.KeyboardType.NUMBER, border=outline, bgcolor="#F8F8F4", text_size=12)
-    players = ft.Dropdown(value=str(initial.get("players", 6)), height=42, options=[ft.dropdown.Option(str(i), f"{i} players") for i in range(2, 12)], border=outline, bgcolor="#F8F8F4", text_size=12)
-    wide = ft.Dropdown(value=str(initial.get("wide_penalty", 0)), height=42, options=[ft.dropdown.Option(str(i), f"{i} runs") for i in range(3)], border=outline, bgcolor="#F8F8F4", text_size=12)
-    noball = ft.Dropdown(value=str(initial.get("no_ball_penalty", 0)), height=42, options=[ft.dropdown.Option(str(i), f"{i} runs") for i in range(3)], border=outline, bgcolor="#F8F8F4", text_size=12)
-    toss_winner = ft.Dropdown(value=initial.get("toss_winner", "Team A"), height=42, options=[ft.dropdown.Option("Team A"), ft.dropdown.Option("Team B")], border=outline, bgcolor="#F8F8F4", text_size=12)
-    toss_decision = ft.Dropdown(value=initial.get("toss_decision", "bat"), height=42, options=[ft.dropdown.Option("bat", "Batting"), ft.dropdown.Option("field", "Fielding")], border=outline, bgcolor="#F8F8F4", text_size=12)
+    dropdown_style = {"height": 42, "border": outline, "bgcolor": "#F8F8F4", "text_size": 12, "content_padding": ft.Padding(12, 0, 8, 0), "trailing_icon": ft.Icons.ARROW_DROP_DOWN}
+    players = ft.Dropdown(value=str(initial.get("players", 6)), options=[ft.dropdown.Option(str(i), f"{i} players") for i in range(2, 12)], **dropdown_style)
+    wide = ft.Dropdown(value=str(initial.get("wide_penalty", 0)), options=[ft.dropdown.Option(str(i), f"{i} runs") for i in range(3)], **dropdown_style)
+    noball = ft.Dropdown(value=str(initial.get("no_ball_penalty", 0)), options=[ft.dropdown.Option(str(i), f"{i} runs") for i in range(3)], **dropdown_style)
+    toss_winner = ft.Dropdown(value=initial.get("toss_winner", team_a.value), options=[ft.dropdown.Option(team_a.value), ft.dropdown.Option(team_b.value)], **dropdown_style)
+    toss_decision = ft.Dropdown(value=initial.get("toss_decision", "bat"), options=[ft.dropdown.Option("bat", "Batting"), ft.dropdown.Option("field", "Fielding")], **dropdown_style)
+    def refresh_toss_options(e=None):
+        a, b = (team_a.value or "Team A").strip(), (team_b.value or "Team B").strip()
+        current = toss_winner.value
+        toss_winner.options = [ft.dropdown.Option(a), ft.dropdown.Option(b)]
+        toss_winner.value = current if current in (a, b) else a
+        toss_winner.update()
+    team_a.on_change = refresh_toss_options
+    team_b.on_change = refresh_toss_options
     def submit(e):
         a, b = (team_a.value or '').strip(), (team_b.value or '').strip()
         if not a or not b: return message("Please enter both team names.")
@@ -42,7 +51,12 @@ def show_non_stats_setup(page, home, message, start_scoring, initial=None):
             ft.Container(ft.Column([ft.Row([ft.Text(label, size=11, color="#64748B"), ft.Text(str(value), size=11, weight=ft.FontWeight.BOLD)], alignment=ft.MainAxisAlignment.SPACE_BETWEEN) for label, value in rules], spacing=0), padding=18, bgcolor="#FFFFFF", border=ft.Border.all(1, "#E1E1D9"), border_radius=ft.BorderRadius(0, 0, 14, 14), margin=ft.Margin(0, -12, 0, 0)),
             ft.Row([ft.Button("Confirm Setup  →", on_click=lambda e: start_scoring(config), style=ft.ButtonStyle(bgcolor="#FFCC21", color="#111111", padding=ft.Padding(18, 12, 18, 12))), ft.Button("Edit Setup", on_click=lambda e: show_non_stats_setup(page, home, message, start_scoring, config))], spacing=10),
         ], spacing=12), width=580, padding=ft.Padding(0, 32, 0, 50))
-        page.add(header, ft.Row([body], alignment=ft.MainAxisAlignment.CENTER), app_footer())
+        page.scroll = None
+        page.add(ft.Column([
+            header,
+            ft.Column([ft.Row([body], alignment=ft.MainAxisAlignment.CENTER)], expand=True, scroll=ft.ScrollMode.AUTO),
+            app_footer(),
+        ], expand=True, spacing=0))
     header = ft.Container(ft.Row([ft.Row([ft.Container(ft.Image(src="mark.webp", width=34, height=34), width=34, height=34, border_radius=10, clip_behavior=ft.ClipBehavior.ANTI_ALIAS), ft.Text("QUICK SCORE.", size=14, weight=ft.FontWeight.BOLD)], spacing=8), ft.Text("◉  Cricket scoring simplified", size=11)], alignment=ft.MainAxisAlignment.SPACE_BETWEEN), padding=ft.Padding(95, 10, 95, 10), bgcolor="#FFFFFF")
     content = ft.Container(ft.Column([
         ft.GestureDetector(
@@ -56,4 +70,9 @@ def show_non_stats_setup(page, home, message, start_scoring, initial=None):
             ft.Container(ft.Column([ft.Text("Toss", size=13, weight=ft.FontWeight.BOLD), ft.Row([field("Toss won by", toss_winner), field("Elected to", toss_decision)], spacing=10)], spacing=14), padding=18, bgcolor="#FFFFFF", border=ft.Border.all(1, "#E1E1D9"), border_radius=16),
         ft.Button("Continue  →", on_click=submit, style=ft.ButtonStyle(bgcolor="#FFCC21", color="#111111", padding=ft.Padding(18, 12, 18, 12))),
     ], spacing=12), width=580, padding=ft.Padding(0, 32, 0, 50))
-    page.add(header, ft.Row([content], alignment=ft.MainAxisAlignment.CENTER), app_footer())
+    page.scroll = None
+    page.add(ft.Column([
+        header,
+        ft.Column([ft.Row([content], alignment=ft.MainAxisAlignment.CENTER)], expand=True, scroll=ft.ScrollMode.AUTO),
+        app_footer(),
+    ], expand=True, spacing=0))
