@@ -4,6 +4,9 @@ from ui.shared import app_footer
 
 
 def show_scoring_screen(page, config, home, setup):
+    page.padding = 0
+    page.spacing = 0
+    page.bgcolor = "#F8F8F4"
     state = MatchState()
     pending_action = {"value": None}
     innings = {"number": 1, "first_runs": None}
@@ -56,7 +59,10 @@ def show_scoring_screen(page, config, home, setup):
             state.record_wicket()
             render()
         action = pending_action["value"]
-        current_over = max(0, (state.balls - 1) // 6) if state.deliveries else 0
+        # Start a fresh ball-by-ball row as soon as an over is complete.
+        # This keeps the previous over in the match history while leaving the
+        # new over visibly empty until its first delivery is recorded.
+        current_over = state.balls // 6 if state.balls and state.balls % 6 == 0 else max(0, (state.balls - 1) // 6)
         selected_balls = [item["display"] for item in state.deliveries if item["over"] == current_over]
         delivery_rows = []
         for row_start in range(0, len(selected_balls), 6):
@@ -137,7 +143,12 @@ def show_scoring_screen(page, config, home, setup):
             ft.Button('Cancel Selection', on_click=cancel_action) if action is not None else ft.Container(),
             ft.Container(),
         ], spacing=12, width=580)
-        page.add(header, ft.Row([scoreboard], alignment=ft.MainAxisAlignment.CENTER), app_footer())
+        page.scroll = None
+        page.add(ft.Column([
+            header,
+            ft.Column([ft.Row([scoreboard], alignment=ft.MainAxisAlignment.CENTER)], expand=True, scroll=ft.ScrollMode.AUTO),
+            app_footer(),
+        ], expand=True, spacing=0))
         if done and innings["number"] == 1 and not dialogs["first_innings"]:
             dialogs["first_innings"] = True
             page.show_dialog(ft.AlertDialog(
