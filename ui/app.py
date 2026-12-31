@@ -4,6 +4,7 @@ from ui.home_screen import show_home
 from ui.setup_screen import show_non_stats_setup
 from ui.scoring_screen import show_scoring_screen
 from ui.intro_screen import show_intro
+from ui.history_screen import show_history
 
 
 def main(page: ft.Page):
@@ -16,7 +17,10 @@ def main(page: ft.Page):
     page.scroll = ft.ScrollMode.AUTO
 
     def home():
-        show_home(page, stats_message, setup)
+        show_home(page, stats_message, setup, history)
+
+    def history():
+        show_history(page, home)
 
     def message(text):
         page.clean()
