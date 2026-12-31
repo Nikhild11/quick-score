@@ -43,8 +43,15 @@ class MatchState:
     def record(self, runs=0, kind="normal", legal=True, display=None, penalty=0):
         self.save(); self.runs += runs + penalty; over = self.balls // 6
         if legal: self.balls += 1
-        self.deliveries.append({"display": display or str(runs), "over": over})
+        self.deliveries.append({
+            "display": display or str(runs), "over": over, "runs": runs,
+            "penalty": penalty, "total_runs": runs + penalty,
+            "legal": legal, "kind": kind,
+        })
         logger.info("Recorded %s: %s/%s (%s balls)", kind, self.runs, self.wickets, self.balls)
     def record_wicket(self):
-        self.save(); self.deliveries.append({"display": "W", "over": self.balls // 6}); self.wickets += 1; self.balls += 1
+        self.save(); self.deliveries.append({
+            "display": "W", "over": self.balls // 6, "runs": 0,
+            "penalty": 0, "total_runs": 0, "legal": True, "kind": "wicket",
+        }); self.wickets += 1; self.balls += 1
         logger.info("Wicket recorded: %s/%s", self.runs, self.wickets)

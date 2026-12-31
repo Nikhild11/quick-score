@@ -1,5 +1,6 @@
 import flet as ft
 from core.match_engine import MatchState
+from core.match_service import MatchService
 from ui.shared import viewport
 
 
@@ -12,6 +13,7 @@ def show_scoring_screen(page, config, home, setup):
     mode = viewport(page)
     mobile = mode["phone"]
     state = MatchState()
+    match_service = MatchService()
     pending = {"value": None}
     innings = {"number": 1, "first_runs": None}
     previous_over = {"value": None}
@@ -20,6 +22,7 @@ def show_scoring_screen(page, config, home, setup):
         config["team_b"] if config["toss_winner"] == config["team_a"] else config["team_a"]
     )
     chasing_team = config["team_b"] if toss_batting_first == config["team_a"] else config["team_a"]
+    match_id, innings_id = match_service.start_quick_match(config, toss_batting_first)
 
     def complete():
         return ((innings["number"] == 2 and innings["first_runs"] is not None
@@ -107,7 +110,6 @@ def show_scoring_screen(page, config, home, setup):
         if complete():
             return
         action = pending["value"]
-        state.save()
         if action == "wide":
             state.record(runs=r, kind="wide", legal=False, display=f"wd+{r}" if r else "wd", penalty=config["wide_penalty"])
         elif action == "noball":
@@ -116,6 +118,7 @@ def show_scoring_screen(page, config, home, setup):
             state.record(runs=r, kind="grant", legal=False, display=f"GB+{r}")
         else:
             state.record(runs=r, display=str(r))
+        match_service.save_delivery(match_id, innings_id, state, state.deliveries[-1], action or "normal")
         pending["value"] = None
         update_controls(); page.update(); show_completion_dialog()
 
@@ -132,26 +135,38 @@ def show_scoring_screen(page, config, home, setup):
         if complete():
             return
         state.record_wicket()
+        match_service.save_delivery(match_id, innings_id, state, state.deliveries[-1], "wicket")
         update_controls(); page.update(); show_completion_dialog()
 
     def undo():
-        state.undo()
+        if state.undo():
+            match_service.undo_last_delivery(match_id, innings_id, state)
         update_controls(); page.update()
 
     def undo_first(e):
-        page.pop_dialog(); state.undo(); dialogs["first"] = False
+        page.pop_dialog()
+        if state.undo():
+            match_service.undo_last_delivery(match_id, innings_id, state)
+        dialogs["first"] = False
         update_controls(); page.update()
 
     def undo_result(e):
-        page.pop_dialog(); state.undo(); dialogs["result"] = False
+        page.pop_dialog()
+        if state.undo():
+            match_service.undo_last_delivery(match_id, innings_id, state)
+            match_service.reopen_match(match_id)
+        dialogs["result"] = False
         update_controls(); page.update()
 
     def start_second(e):
+        nonlocal innings_id
         if innings["number"] != 1 or not complete():
             return
         page.pop_dialog()
         innings["first_runs"] = state.runs
+        match_service.complete_innings(innings_id, state)
         innings["number"] = 2
+        innings_id = match_service.start_innings(match_id, 2, chasing_team)
         state.runs = state.wickets = state.balls = 0
         state.deliveries.clear(); state.history.clear()
         pending["value"] = None; previous_over["value"] = None; dialogs["first"] = False
@@ -187,6 +202,8 @@ def show_scoring_screen(page, config, home, setup):
             ))
         elif innings["number"] == 2 and not dialogs["result"]:
             dialogs["result"] = True
+            match_service.complete_innings(innings_id, state)
+            match_service.complete_match(match_id)
             page.show_dialog(ft.AlertDialog(
                 modal=True, bgcolor="#FFFFFF", title=ft.Text("Match result", size=20, weight=ft.FontWeight.BOLD),
                 content=ft.Container(result_card(), width=320, height=120, alignment=ft.Alignment(0, 0)),

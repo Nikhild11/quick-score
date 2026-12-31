@@ -29,7 +29,7 @@ def mode_card(title, label, description, icon, action, width):
         ], spacing=14))
 
 
-def show_home(page, on_stats, on_setup):
+def show_home(page, on_stats, on_setup, on_history=None):
     page.clean(); page.padding = 0; page.spacing = 0; page.bgcolor = BG
     page.scroll = ft.ScrollMode.AUTO
     mobile = viewport(page)["phone"]
@@ -40,7 +40,10 @@ def show_home(page, on_stats, on_setup):
         content=ft.Row([ft.Row([
             ft.Container(ft.Image(src="mark.webp", width=40, height=40), width=40, height=40,
                 border_radius=11, clip_behavior=ft.ClipBehavior.ANTI_ALIAS),
-            ft.Text("QUICK SCORE.", size=19, weight=ft.FontWeight.BOLD, color=INK)], spacing=10)]))
+            ft.Text("QUICK SCORE.", size=19, weight=ft.FontWeight.BOLD, color=INK)], spacing=10),
+            ft.IconButton(icon=ft.Icons.HISTORY, icon_color=INK, tooltip="Match history",
+                          on_click=lambda e: on_history() if on_history else None)],
+            alignment=ft.MainAxisAlignment.SPACE_BETWEEN))
 
     # section_home.png is the complete Figma hero card. Keep it as one image so
     # its typography, spacing, artwork, and rounded corners stay exactly intact.
